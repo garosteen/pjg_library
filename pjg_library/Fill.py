@@ -30,7 +30,7 @@ class Fill:
         - Would need to have specific settings for different fills, so you can control them without passing them as arguments. For instance, "radiant" would need to be a variable that you can set, so when you set it to radial fill, you can still control the radiant point from the Fill object.
 
     """
-    def __init__(self, stroke_width=0.05, density=1.0):
+    def __init__(self, stroke_width=0.025, density=1.0):
         self.stroke_width = stroke_width
         self.density = density
 
