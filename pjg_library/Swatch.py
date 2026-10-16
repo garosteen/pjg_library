@@ -141,13 +141,25 @@ class Swatch:
 
     def get_circle_fill_function(self):
         def circle_fill(x, y, w, h, density):
-            r = min(w, h)/2.0
+            r = min(w, h)/2.0 * 0.9
             center = (x + (w/2.0), y + (h/2.0))
-            circle = Point(center).buffer(r)
-            f = self.fill.line_fill(circle, density, angle=0)
+            circle = Point(center).buffer(r/2.0)
+            f = self.fill.line_fill(circle, density, angle=90)
             return f
         return circle_fill
 
+    def get_ring_fill_function(self):
+        def ring_fill(x, y, w, h, density):
+            r = min(w, h)/2.0 * 0.9
+            center = (x + (w/2.0), y + (h/2.0))
+            hole = Point(center).buffer(r/2.0)
+            circle = Point(center).buffer(r)
+            ring = Polygon(shell=circle, holes=[hole])
+            ring = Polygon(shell=circle.exterior.coords, holes=[hole.exterior.coords])
+            #ring = circle.difference(hole)
+            f = self.fill.line_fill(ring, density, angle=0)
+            return f
+        return ring_fill
 
     def vertical_swatch(self, x, y, w, h):
         max_density = 1.5
@@ -276,15 +288,26 @@ class Swatch:
         layers = [[] for c in range(self.numColors)]
         # n X n grid
         for layer in range(self.numColors):
-            fill_function = self.get_circle_fill_function()
-            inner_circles = self.swatch_line(layer=layer,
+            #fill_function = self.get_circle_fill_function()
+            fill_function = self.get_ring_fill_function()
+            rings = self.swatch_line(layer=layer,
                                             row=layer,
                                             col=0,
                                             rowstep=0,
                                             colstep=1,
                                             steps=self.numColors,
                                             fill_function=fill_function)
-            layers[layer].append(inner_circles)
+            layers[layer].append(rings)
+
+            fill_function = self.get_circle_fill_function()
+            circles = self.swatch_line(layer=layer,
+                                       row=0,
+                                       col=layer,
+                                       rowstep=1,
+                                       colstep=0,
+                                       steps=self.numColors,
+                                       fill_function=fill_function)
+            layers[layer].append(circles)
         return layers
 
 

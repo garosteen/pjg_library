@@ -3,6 +3,7 @@ from shapely import affinity
 import math
 import numpy as np
 from pjg_library import utilityfunctions as uf
+from pjg_library.Path import Path
 import random
 
 class Fill:
@@ -41,7 +42,6 @@ class Fill:
         # Need to split the portions into clusters based on where they are -- can I count on reverse/not reverse as a guide for which ones would go with which? Do I need to measure distance of their starting points, or compare them some other way?
         if (density == None):
             density = self.density
-
         # Buffer the polygon to make it slightly smaller, by the stroke width
         poly = poly.buffer(-self.stroke_width/2.0, join_style=2, mitre_limit=10.0)
         if poly.is_empty:
@@ -62,7 +62,7 @@ class Fill:
                 # Once the circle is large enough that the poly is fully contained, this is a max_r
                 max_r = r
             if poly.disjoint(c):
-                # If the circle and the polygon to not intersect or contain each other, this is a safe min_r
+                # If the circle and the polygon do not intersect or contain each other, this is a safe min_r
                 min_r = r
             r = r + 1.0
 
@@ -135,10 +135,6 @@ class Fill:
         center = diagonal.centroid
         length = diagonal.length
 
-        print(diagonal)
-        # Get center of bounding box
-        print(center)
-        print(length)
         # Create horizontal line of same length, through center
         half = length/2.0
         line = LineString([(center.x - half, center.y),
@@ -157,23 +153,60 @@ class Fill:
             yoff = target_point.y - center.y
             shifted = affinity.translate(line, xoff=xoff, yoff=yoff)
             lines.append(shifted.intersection(poly))
-        # How do I connect them?
-        connected = []
-        index = 0
-        # TODO: allow for disjoint and complex geometries by checking if the connected points are within tolerance, otherwise start a new line.
-        for line in lines:
-            if (len(line.coords) > 1):
-                connected.append(line.coords[index])
-                index = index-1
-                if index < -1:
-                    index = 0
-                connected.append(line.coords[index])
-        connected_ls = LineString(connected)
+        connected = connect_lines(lines)
+        return connected
 
-        gc = GeometryCollection(lines)
-        gc = GeometryCollection(connected_ls)
-        return GeometryCollection(gc)
+def add_linestring_to_list(lines, geom):
+    # TODO: make sure geom is a geometry, so geom_type access doesn't break
+    print(geom.geom_type)
+    if geom.geom_type == "LineString":
+        if len(geom.coords) > 1:
+            lines.append(geom)
+            return
+    if geom.geom_type == "GeometryCollection" or geom.geom_type == "MultiLineString":
+        for g in geom.geoms:
+            add_linestring_to_list(lines, g)
 
+def flatten_list_to_linestrings(geoms):
+    lines = []
+    for g in geoms:
+        add_linestring_to_list(lines, g)
+    return lines
+
+def connect_lines(lines, tolerance = 0.1) -> GeometryCollection:
+    connected_paths = []
+
+    # TODO: allow for disjoint and complex geometries by checking if the connected points are within tolerance, otherwise start a new line.
+    # Can't rely on any internal structure of lines.
+    # For each line, see if any line in connected has an end that is within tolerance.
+    # If it does, append it to that LineString
+    # If it doesn't, add it as a new LineString.
+    # Guarantee that all elements are LineStrings
+    lines = flatten_list_to_linestrings(lines)
+    print(f"Length of lines list: {lines}")
+    total_points = 0
+    for line in lines:
+        total_points += len(line.coords)
+    print(f"Total points = {total_points}")
+
+    for line in lines:
+        found_connection = False
+        l_path = Path(line.coords, tolerance=tolerance)
+
+        for c in connected_paths:
+            if (c.add(l_path)):
+                found_connection = True
+                break
+
+        if not found_connection:
+            connected_paths.append(l_path)
+    
+    connected_ls = [LineString(p.points) for p in connected_paths]
+    total_connected_points = 0
+    for ls in connected_ls:
+        total_connected_points += len(ls.coords)
+    print(f"Length of connected coords: {total_connected_points}")
+    return GeometryCollection(connected_ls)
 
 def explore_grid_from_cell(grid, row=0, col=0):
     """

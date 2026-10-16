@@ -18,9 +18,9 @@ class Path:
     add should be called merge
 
     """
-    def __init__(self,start,end):
-        self.points = [start,end]
-        self.tolerance = 0.00001
+    def __init__(self,points,tolerance=0.00001):
+        self.points = [p for p in points]
+        self.tolerance = tolerance
 
     def get_start(self):
         return self.points[0]
@@ -29,30 +29,35 @@ class Path:
         return self.points[-1]
 
     def add(self,other):
+        # TODO: Is it really necessary to remove one of the connected points? This will create issues when I'm connecting lines that aren't as close together.
         compatible = self.get_compatibility(other)
+        print(f"Self length: {len(self.points)}")
+        print(f"Other length: {len(other.points)}")
 
         if compatible == 0:
             # Paths are not compatible.
-            return 0
+            return False
         if compatible == 1:
             # start and other end are the same. Put other at the start, without its end
             # Append self.points to other.points without its end
-            self.points = other.points[:-1] + self.points
+            self.points = other.points + self.points
             #self.points = other.points + self.points
 
         elif compatible == 2:
             # end and other start are the same. Place other at the end, without its start
-            self.points = self.points + other.points[1:]
+            self.points = self.points + other.points
 
         elif compatible == 3:
             # same start points, reverse the other, don't include its start, and add to self
             #self.points = other.points[-1:0:-1] + self.points
-            self.points = other.points[:0:-1] + self.points
+            self.points = other.points[::-1] + self.points
 
         elif compatible == 4:
             # same end points, reverse the other, don't include its end, add to self
             #self.points = self.points + other.points[-2:-1:-1]
-            self.points = self.points + other.points[-2::-1]
+            self.points = self.points + other.points[::-1]
+        print(f"Added length: {len(self.points)}")
+        return True
 
 
     def get_compatibility(self,other):
@@ -65,6 +70,7 @@ class Path:
         3: self.start == other.start
         4: self.end   == other.end
         """
+        # TODO: should compatibility check *which* point is closest, rather than just returning when it finds one within tolerance?
         start = self.get_start()
         end = self.get_end()
         other_start = other.get_start()
