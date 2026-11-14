@@ -32,7 +32,7 @@ This library is designed to be installed in development mode alongside your gene
 3. **Install this library in development mode**:
    ```bash
    cd /path/to/pjg_library
-   pipx runpip vsketch install -e .
+   pipx runpip vsketch install -e "$(pwd)"
    ```
 
 ### Adding Dependencies
