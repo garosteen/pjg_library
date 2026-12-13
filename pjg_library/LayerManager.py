@@ -104,6 +104,42 @@ class LayerManager:
     def get_current_index(self):
         return self.current_cell
         
+    def bundle_cells(self, colspan=None, rowspan=None):
+        if colspan is None:
+            colspan = self.cols
+        if rowspan is None:
+            rowspan = self.rows
+        cols = self.cols
+        rows = self.rows
+        bigcols = self.cols // colspan
+        cells_per_row = cols * rowspan
+        for i in range(len(self.cells)):
+            col = (i//colspan) % bigcols
+
+            row = (i//cells_per_row)
+
+            col_offset = (i % colspan) 
+            row_offset = (i // cols) % rowspan 
+
+            start_cell_index = i - col_offset - (row_offset * cols)
+            start_cell = self.cells[start_cell_index]
+            cell_margin = start_cell.margin
+            cell_width = start_cell.width + 2*cell_margin
+            cell_height = start_cell.height + 2*cell_margin
+            width_offset = col_offset*cell_width 
+            height_offset = row_offset*cell_height 
+            
+            x = 0-width_offset + cell_margin
+            y = 0-height_offset + cell_margin
+            origin = (x,y)
+            corner = (x + (cell_width*colspan) - cell_margin, y + (cell_height*rowspan) - cell_margin)
+
+            bound = Polygon([(origin[0], origin[1]), 
+                             (corner[0], origin[1]),
+                             (corner[0], corner[1]),
+                             (origin[0], corner[1])])
+            #self.add(bound, cell=i, crop=False)
+            self.cells[i].bound = bound 
 
 
 
