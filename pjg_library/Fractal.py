@@ -15,44 +15,60 @@ class DragonCurve:
     """
     curvature = 1
 
-    def __init__(self, start, end, iterations, curvature = -1):
-        self.points = []
+    def __init__(self, start, end, curvature = -1, ratio = 0.5, height = 0.5):
+        self.iterations = {} # Lookup: each iteration has points?
         self.start = start
         self.end = end
-        self.iterations = iterations
-        self.curvature = curvature
-        self.points.append(start)
-        self.points.append(end)
+        self.curvature = curvature # TODO: boolean?
+        self.ratio = ratio
+        self.height = height
+        
+        points = []
+        points.append(start)
+        points.append(end)
+        self.iterations[0] = points
+        #self.ratio = 0.6237
+        #self.height = 0.4034
 
-        for i in range(iterations):
+    def get(self, iteration):
+        # Check if it's in the dictionary
+        if iteration in self.iterations:
+            print(f"Dragon Curve: found iteration in dictionary {iteration}")
+            return self.iterations[iteration]
+
+        for i in range(iteration+1):
+            if i in self.iterations:
+                continue # I hope this is how continue works
             # Add a point between each set of points, at half distance from center, to the left or right, alternating
-            # Should I create a list of the new points, and then... interweave them?
-            # I'll create a new array, and add them as I go, and then replace points with that array
+            print(f"Calculating iteration {i}")
+            prior_iteration = self.iterations[i-1]
             new_points = []
             previous = None
             direction = self.curvature
-            new_points.append(self.points[0])
-            for p in self.points:
+            new_points.append(prior_iteration[0])
+            for p in prior_iteration:
                 if previous:
-                    # do stuff to calculate
                     # Find center:
                     diffx = p[0] - previous[0]
                     diffy = p[1] - previous[1]
                     dist = math.sqrt(diffx*diffx + diffy*diffy)
-                    radius = dist / 2.0
-                    center = ((previous[0] + p[0])/2, (previous[1] + p[1])/2)
+                    ratio = self.ratio
+                    if direction == -1:
+                        ratio = 1-ratio
+                    branch_point = (previous[0] + diffx*ratio, previous[1] + diffy*ratio)
                     angle = math.atan2(diffy, diffx)
                     # Now, from the center, to the radius, at angle + direction * PI/2
-                    angle_offset = math.pi / 2.0
-                    shift_angle = angle + direction * angle_offset
 
-                    new_x = math.cos(shift_angle)*radius + center[0]
-                    new_y = math.sin(shift_angle)*radius + center[1]
+                    shift_angle = angle + direction * math.pi/2.0
+                    h = self.height * dist
+
+                    new_x = math.cos(shift_angle)*h + branch_point[0]
+                    new_y = math.sin(shift_angle)*h + branch_point[1]
                     new_point = (new_x, new_y)
                     new_points.append(new_point)
                     new_points.append(p)
                     direction = direction * -1
 
                 previous = p
-            self.points = new_points
-            print(len(self.points))
+            self.iterations[i] = new_points
+        return self.iterations[iteration]

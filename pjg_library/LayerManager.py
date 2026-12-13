@@ -23,6 +23,8 @@ What else could the LayerManager do for me?
 # TODO; random layer doesn't work well if there's only one layer
 # TODO: round the edges of the boundary
 
+
+
 """
 class LayerManager:
 
@@ -48,15 +50,14 @@ class LayerManager:
         vsk.size(width=str(self.width)+"cm",height=str(self.height)+"cm",landscape=False,center=False)
         vsk.scale("cm")
 
-    def add(self, geom, layer=None, cell=None):
+    def add(self, geom, layer=None, crop=True, cell=None):
         if cell is None:
             cell = self.current_cell
-
         if cell > len(self.cells):
             print(f"Cell {cell} too high in LayerManager.add")
             cell = cell % len(self.cells)
             print(f"New cell number: {cell}")
-        self.cells[cell].add(geom, layer)
+        self.cells[cell].add(geom, layer, crop)
 
     def get(self, layer):
         return GeometryCollection(self.layers[layer])
@@ -100,6 +101,11 @@ class LayerManager:
         h = self.cells[self.current_cell].height
         return (w/2.0, h/2.0)
 
+    def get_current_index(self):
+        return self.current_cell
+        
+
+
 
 class LayerManagerCell:
     def __init__(self, origin=(0,0), dimensions=(0,0), margin=0.25):
@@ -129,25 +135,26 @@ class LayerManagerCell:
     Add the specified geometry to the layer
     If layer is not specified, adds to a random layer.
     """
-    def add(self, geom, layer=None):
+    def add(self, geom, layer=None, crop=True):
         if not (isinstance(geom, BaseGeometry)):
             # Not a Shapely BaseGeometry, assume it's an iterable list of geometries
             l = layer
             for i, g in enumerate(geom):
                 if layer is None:
                     l = i
-                self.add(g, l)
+                self.add(g, l, crop)
             return
 
         if geom.geom_type == "GeometryCollection":
             for element in geom.geoms:
-                self.add(element, layer)
+                self.add(element, layer, crop)
         if layer is None:
             layer = random.randint(0,len(self.layers)-1)
-        if (geom.geom_type == "LineString"):
-            geom = uf.crop_linestring(self.bound, geom)
-        else:
-            geom = make_valid(self.bound.intersection(geom))
+        if crop:
+            if (geom.geom_type == "LineString"):
+                geom = uf.crop_linestring(self.bound, geom)
+            else:
+                geom = make_valid(self.bound.intersection(geom))
         while layer >= len(self.layers):
             self.layers.append([])
 

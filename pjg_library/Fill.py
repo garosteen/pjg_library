@@ -153,6 +153,7 @@ class Fill:
             yoff = target_point.y - center.y
             shifted = affinity.translate(line, xoff=xoff, yoff=yoff)
             lines.append(shifted.intersection(poly))
+        return lines
         connected = connect_lines(lines)
         return connected
 
@@ -169,8 +170,10 @@ def add_linestring_to_list(lines, geom):
 
 def flatten_list_to_linestrings(geoms):
     lines = []
+    print(f"Length of unflattened list: {len(geoms)}")
     for g in geoms:
         add_linestring_to_list(lines, g)
+    print(f"Length of flattened list: {len(lines)}")
     return lines
 
 def connect_lines(lines, tolerance = 0.1) -> GeometryCollection:
